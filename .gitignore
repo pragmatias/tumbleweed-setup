@@ -4,3 +4,4 @@ plans
 .backup/
 nvim.log
 todo.md
+scripts/__pycache__/

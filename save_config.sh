@@ -99,5 +99,5 @@ fi
 
 echo
 echo "==> Changements dans le dépôt"
-git -C "$REPO" status --short -- resources ansible/host_vars ansible/roles/kde/vars || true
+git -C "$REPO" status --short -- resources ansible/host_vars ansible/roles/kde/defaults || true
 echo "Relire avec : git -C \"$REPO\" diff"

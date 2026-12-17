@@ -32,13 +32,17 @@ base_packages_hardware:
   - e2fsprogs
   - firewalld
   - glibc
+  - kexec-tools
   - mokutil
   - NetworkManager
+  - nvme-cli
   - ntfs-3g
   - ntfsprogs
+  - numactl
   - openresolv
   - openvpn
   - os-prober
+  - snapper
 
 base_services_hardware:
   - chronyd

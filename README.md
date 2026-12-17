@@ -83,7 +83,7 @@ L'hôte est détecté automatiquement sur WSL ; sinon, passez-le en argument.
   - Les paquets attendus mais non installés sont listés avec la variable qui les déclare. Le rapport distingue ceux que le playbook pourra installer de ceux qui sont **introuvables dans les dépôts actifs** (renommés ou supprimés : le playbook échouera). Les flatpaks absents sont vérifiés de la même façon sur les remotes.
   - Les paquets déclarés dans un rôle inactif sur l'hôte sont signalés à part et jamais capturés.
   - `--apply` écrit les éléments en trop dans `ansible/host_vars/<hôte>/packages.yml` (`host_packages_extra`, `host_flatpak_extra`, `host_repos_extra`), et le playbook les installe ensuite. Pour qu'un paquet serve à toutes les machines, déplacez-le dans les `defaults` d'un rôle.
-- **KDE** : les valeurs des clés suivies dans `ansible/roles/kde/vars/main.yml` sont relues via `kreadconfig6` et mises à jour sur place. Les clés absentes de la machine sont signalées et laissées telles quelles.
+- **KDE** : les valeurs des clés suivies (défauts dans `ansible/roles/kde/defaults/main/config.yml`) sont relues via `kreadconfig6` et écrites par machine dans `ansible/host_vars/<hôte>/kde.yml` (créé au premier écart, il surcharge les défauts). Les clés absentes de la machine sont signalées et laissées telles quelles.
 
 Prérequis : `python3-PyYAML` (déjà installé avec ansible) et `rsync`.
 

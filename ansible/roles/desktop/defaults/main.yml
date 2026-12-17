@@ -2,13 +2,18 @@ desktop_packages:
   - chromium
   - elisa
   - flatpak
+  - google-chrome-beta
   - google-chrome-stable
   - keepassxc
   - kid3
   - ktorrent
+  - libreoffice
   - MozillaThunderbird
+  - protonmail-bridge
   - syncthing
   - vlc
+  - vlc-lang
+  - vlc-qt
 
 desktop_flatpak_packages:
   - md.obsidian.Obsidian
@@ -17,5 +22,6 @@ desktop_flatpak_packages:
 
 # Codecs : switch vers packman (changement de vendeur)
 desktop_codec_packages:
+  - vlc-codec-gstreamer
   - vlc-codecs
   - ffmpeg

@@ -4,7 +4,8 @@
 - Paquets zypper installés explicitement, flatpaks, dépôts zypper :
   rapport des écarts ; avec --apply, écrit ansible/host_vars/<hôte>/packages.yml
   (host_packages_extra, host_flatpak_extra, host_repos_extra).
-- Clés KDE suivies (roles/kde/vars/main.yml) : relues via kreadconfig et mises à jour en place.
+- Clés KDE suivies (roles/kde/defaults/main/config.yml, surchargées par machine dans
+  host_vars/<hôte>/kde.yml) : relues via kreadconfig et mises à jour en place.
 
 Appelé par save_config.sh ; utilisable seul :
   python3 scripts/save_state.py <hôte> [--apply] [--no-packages] [--no-kde]
@@ -37,7 +38,7 @@ ROLE_FLAG = {
     "gaming": "enable_gaming",
 }
 
-# Variable de roles/kde/vars/main.yml -> fichier de ~/.config
+# Variable de roles/kde/defaults/main/config.yml -> fichier de ~/.config
 KDE_FILES = {
     "kde_kwinrc": "kwinrc",
     "kde_kglobalshortcutsrc": "kglobalshortcutsrc",
@@ -371,7 +372,10 @@ def packages(host, v, apply):
 FIELD = re.compile(r"^(\s*-?\s*)(group|groups|key|value)(\s*:\s*)(.*?)\s*$")
 
 
-def kde(v):
+KDE_DEFAULTS = ANS / "roles" / "kde" / "defaults" / "main" / "config.yml"
+
+
+def kde(v, host):
     if not v.get("enable_kde"):
         return
     tool = shutil.which("kreadconfig6") or shutil.which("kreadconfig5")
@@ -379,8 +383,11 @@ def kde(v):
         print("\nkreadconfig absent : clés KDE non relues")
         return
 
-    path = ANS / "roles" / "kde" / "vars" / "main.yml"
-    lines = path.read_text().splitlines(keepends=True)
+    # Chaque machine a ses propres valeurs : host_vars/<hôte>/kde.yml (créé au
+    # premier écart) surcharge les valeurs par défaut du rôle (même structure).
+    path = ANS / "host_vars" / host / "kde.yml"
+    source = path if path.exists() else KDE_DEFAULTS
+    lines = source.read_text().splitlines(keepends=True)
     cfg_file, groups, key = None, [], None
     changes, missing = [], []
 
@@ -423,6 +430,7 @@ def kde(v):
         for c in missing:
             print(f"  ? {c}")
     if changes:
+        path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("".join(lines))
         print(f"==> Écrit : {path.relative_to(ROOT)}")
 
@@ -439,7 +447,7 @@ def main():
     if not args.no_packages:
         packages(args.host, v, args.apply)
     if not args.no_kde:
-        kde(v)
+        kde(v, args.host)
 
 
 if __name__ == "__main__":
