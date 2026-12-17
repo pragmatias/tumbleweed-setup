@@ -1,0 +1,16 @@
+# Installe Claude Code et opencode seulement s'ils sont absents. Aucun identifiant n'est copié.
+- name: Install Claude Code if missing
+  ansible.builtin.shell: |
+    set -o pipefail
+    curl -fsSL https://claude.ai/install.sh | bash
+  args:
+    executable: /bin/bash
+    creates: "{{ target_home }}/.local/bin/claude"
+
+- name: Install opencode if missing
+  ansible.builtin.shell: |
+    set -o pipefail
+    curl -fsSL https://opencode.ai/install | bash
+  args:
+    executable: /bin/bash
+    creates: "{{ target_home }}/.opencode/bin/opencode"

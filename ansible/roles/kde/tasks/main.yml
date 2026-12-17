@@ -1,0 +1,33 @@
+- name: Install KDE packages
+  community.general.zypper:
+    name: "{{ kde_packages + kde_packages_extra }}"
+    state: present
+  become: true
+  tags: [packages]
+
+- name: Remove unwanted KDE packages
+  community.general.zypper:
+    name: "{{ kde_packages_removed }}"
+    state: absent
+    clean_deps: true
+  become: true
+  tags: [packages]
+
+- name: List zypper locks
+  ansible.builtin.command: zypper --non-interactive locks
+  become: true
+  register: kde_locks
+  changed_when: false
+  tags: [packages]
+
+- name: Lock removed packages
+  ansible.builtin.command: "zypper --non-interactive addlock {{ item }}"
+  become: true
+  loop: "{{ kde_packages_removed }}"
+  when: item not in kde_locks.stdout
+  changed_when: true
+  tags: [packages]
+
+- name: Manage KDE Config
+  ansible.builtin.import_tasks: kde_config.yml
+  tags: [kde_config]

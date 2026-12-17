@@ -1,0 +1,21 @@
+desktop_packages:
+  - chromium
+  - elisa
+  - flatpak
+  - google-chrome-stable
+  - keepassxc
+  - kid3
+  - ktorrent
+  - MozillaThunderbird
+  - syncthing
+  - vlc
+
+desktop_flatpak_packages:
+  - md.obsidian.Obsidian
+  - com.ticktick.TickTick
+  - com.discordapp.Discord
+
+# Codecs : switch vers packman (changement de vendeur)
+desktop_codec_packages:
+  - vlc-codecs
+  - ffmpeg

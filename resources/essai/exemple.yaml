@@ -1,0 +1,6 @@
+nom: essai
+liste:
+  - un
+  - deux
+imbrique:
+  cle: valeur

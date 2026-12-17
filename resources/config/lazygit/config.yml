@@ -1,0 +1,17 @@
+# lazygit : interface git au clavier (lg dans le terminal, Espace g g dans nvim)
+gui:
+  nerdFontsVersion: "3"
+  theme:
+    activeBorderColor: ["#B4BEFE", "bold"]
+    inactiveBorderColor: ["#6C7086"]
+  showFileTree: true
+  showCommandLog: false
+git:
+  paging:
+    colorArg: always
+    pager: delta --paging=never
+  autoFetch: false
+  parseEmoji: false
+confirmOnQuit: false
+os:
+  edit: "nvim {{filename}}"

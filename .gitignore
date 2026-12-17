@@ -1,0 +1,6 @@
+.ansible
+plans
+.next/
+.backup/
+nvim.log
+todo.md

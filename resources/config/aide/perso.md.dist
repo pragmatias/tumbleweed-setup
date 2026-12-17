@@ -1,0 +1,3 @@
+# Tes astuces : ce fichier n'est jamais écrasé (aide -a pour l'ouvrir)
+# Format, une ligne par astuce : commande | description | mots-clés
+# Exemple : ssh -L 8080:localhost:80 hote | tunnel vers un port distant | ssh tunnel port

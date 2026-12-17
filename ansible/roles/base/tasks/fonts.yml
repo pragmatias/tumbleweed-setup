@@ -1,0 +1,60 @@
+- name: Create fonts directory
+  ansible.builtin.file:
+    path: "{{ base_fonts_dir }}"
+    state: directory
+    mode: '0755'
+    owner: "{{ target_user }}"
+    group: "{{ target_user }}"
+  become: true
+
+- name: Create Nerd Font directories
+  ansible.builtin.file:
+    path: "{{ base_fonts_dir }}/{{ item }}"
+    state: directory
+    mode: '0755'
+    owner: "{{ target_user }}"
+    group: "{{ target_user }}"
+  become: true
+  loop: "{{ base_fonts_names }}"
+
+- name: Download and extract Nerd Fonts
+  ansible.builtin.unarchive:
+    src: "https://github.com/ryanoasis/nerd-fonts/releases/download/{{ nerd_fonts_version }}/{{ item }}.zip"
+    dest: "{{ base_fonts_dir }}/{{ item }}"
+    remote_src: true
+    creates: "{{ base_fonts_dir }}/{{ item }}/.installed"
+    owner: "{{ target_user }}"
+    group: "{{ target_user }}"
+  become: true
+  loop: "{{ base_fonts_names }}"
+  notify: Refresh font cache
+
+- name: Mark Nerd Fonts as installed
+  ansible.builtin.file:
+    path: "{{ base_fonts_dir }}/{{ item }}/.installed"
+    state: touch
+    mode: '0644'
+    owner: "{{ target_user }}"
+    group: "{{ target_user }}"
+    modification_time: preserve
+    access_time: preserve
+  become: true
+  loop: "{{ base_fonts_names }}"
+
+- name: Powerline fonts
+  ansible.builtin.git:
+    repo: https://github.com/powerline/fonts.git
+    dest: "{{ target_home }}/.cache/powerline-fonts"
+    depth: 1
+  become: true
+  become_user: "{{ target_user }}"
+  register: powerline_repo
+
+- name: Install Powerline fonts
+  ansible.builtin.command: ./install.sh
+  args:
+    chdir: "{{ target_home }}/.cache/powerline-fonts"
+  become: true
+  become_user: "{{ target_user }}"
+  when: powerline_repo is changed  # noqa: no-handler
+  changed_when: true

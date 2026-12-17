@@ -1,0 +1,30 @@
+- name: Change KDE config files
+  community.general.kdeconfig:
+    path: "{{ target_home }}/.config/{{ item.file }}"
+    values: "{{ item.values }}"
+    backup: false
+  become: true
+  become_user: "{{ target_user }}"
+  loop:
+    - { file: kwinrc, values: "{{ kde_kwinrc }}" }
+    - { file: kglobalshortcutsrc, values: "{{ kde_kglobalshortcutsrc }}" }
+    - { file: kdeglobals, values: "{{ kde_kdeglobals }}" }
+    - { file: plasma-localerc, values: "{{ kde_plasmalocalerc }}" }
+    - { file: powermanagementprofilesrc, values: "{{ kde_powermanagementprofilesrc }}" }
+  loop_control:
+    label: "{{ item.file }}"
+
+- name: Copy KDE panel config (initial deployment only)
+  ansible.builtin.copy:
+    src: "{{ lookup('ansible.builtin.first_found', kde_panel_candidates) }}"
+    dest: "{{ target_home }}/.config/plasma-org.kde.plasma.desktop-appletsrc"
+    mode: '0644'
+    owner: "{{ target_user }}"
+    group: "{{ target_user }}"
+    force: false
+  become: true
+  vars:
+    kde_panel_candidates:
+      - "{{ resources_dir }}/config/plasma/{{ inventory_hostname }}.appletsrc"
+      - "{{ resources_dir }}/config/plasma/plasma.appletsrc"
+  when: kde_deploy_panel | bool

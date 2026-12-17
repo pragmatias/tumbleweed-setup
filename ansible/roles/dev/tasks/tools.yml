@@ -1,0 +1,14 @@
+- name: Create ~/Tools
+  ansible.builtin.file:
+    path: "{{ dev_tools_dir }}"
+    state: directory
+    mode: '0755'
+
+- name: Download coursier
+  ansible.builtin.shell: |
+    set -o pipefail
+    curl -fL "{{ dev_coursier_url }}" | gzip -d > cs && chmod +x cs
+  args:
+    executable: /bin/bash
+    chdir: "{{ dev_tools_dir }}"
+    creates: "{{ dev_tools_dir }}/cs"

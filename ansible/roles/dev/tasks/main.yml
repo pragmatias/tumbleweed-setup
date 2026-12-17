@@ -1,0 +1,27 @@
+- name: Manage Packages
+  ansible.builtin.import_tasks: packages.yml
+  tags: [packages]
+
+- name: Manage General Config
+  ansible.builtin.import_tasks: general_config.yml
+  tags: [config]
+
+- name: Manage ZSH Config
+  ansible.builtin.import_tasks: zsh_config.yml
+  tags: [zsh]
+
+- name: Manage TMUX Config
+  ansible.builtin.import_tasks: tmux_config.yml
+  tags: [tmux]
+
+- name: Manage SSH Config
+  ansible.builtin.import_tasks: ssh_config.yml
+  tags: [ssh]
+
+- name: Manage extra tools
+  ansible.builtin.import_tasks: tools.yml
+  tags: [tools]
+
+- name: Manage AI tools (Claude Code, opencode)
+  ansible.builtin.import_tasks: ai_tools.yml
+  tags: [ai]

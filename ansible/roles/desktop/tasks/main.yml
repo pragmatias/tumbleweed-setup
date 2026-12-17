@@ -1,0 +1,30 @@
+- name: Install desktop packages
+  community.general.zypper:
+    name: "{{ desktop_packages + desktop_packages_extra }}"
+    state: present
+  become: true
+  tags: [packages]
+
+- name: Install codecs from packman
+  ansible.builtin.command: >-
+    zypper --non-interactive install --allow-vendor-change --from packman
+    {{ desktop_codec_packages | join(' ') }}
+  become: true
+  register: desktop_codecs
+  changed_when: "'Nothing to do' not in desktop_codecs.stdout"
+  tags: [codecs]
+
+- name: Add the flathub flatpak repository
+  community.general.flatpak_remote:
+    name: flathub
+    state: present
+    flatpakrepo_url: https://dl.flathub.org/repo/flathub.flatpakrepo
+  become: true
+  tags: [flatpak]
+
+- name: Install flatpak packages
+  community.general.flatpak:
+    name: "{{ desktop_flatpak_packages + host_flatpak_extra }}"
+    state: present
+  become: true
+  tags: [flatpak]

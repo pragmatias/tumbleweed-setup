@@ -1,0 +1,6 @@
+skip_list:
+  - latest[git]          # update: false est volontaire (idempotence)
+  - yaml[indentation]
+  - yaml[colons]
+  - yaml[empty-lines]
+  - var-naming[no-role-prefix]

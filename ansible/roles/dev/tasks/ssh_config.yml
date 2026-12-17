@@ -1,0 +1,27 @@
+# Rien de SSH n'est versionné : clés et config sont copiées manuellement dans ~/.ssh
+# depuis une source sûre. Le rôle prépare ~/.ssh et corrige les permissions des clés présentes.
+- name: Create ~/.ssh
+  ansible.builtin.file:
+    path: "{{ target_home }}/.ssh"
+    state: directory
+    mode: '0700'
+
+- name: Find SSH private keys copied manually
+  ansible.builtin.find:
+    paths: "{{ target_home }}/.ssh"
+    patterns: ["id_*", "key*"]
+    excludes: ["*.pub"]
+  register: dev_ssh_private_keys
+
+- name: Restrict SSH private keys permissions
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    mode: '0600'
+  loop: "{{ dev_ssh_private_keys.files }}"
+  loop_control:
+    label: "{{ item.path | basename }}"
+
+- name: Remind to copy SSH keys manually
+  ansible.builtin.debug:
+    msg: "Aucune clé privée dans {{ target_home }}/.ssh : copiez-les depuis votre source sûre puis relancez (--tags ssh) pour fixer les permissions."
+  when: dev_ssh_private_keys.matched == 0

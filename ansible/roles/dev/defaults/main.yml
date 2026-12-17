@@ -1,0 +1,44 @@
+dev_packages:
+  - alacritty
+  - fd
+  - gcc-c++
+  - java-11-openjdk-src
+  - jq
+  - make
+  - neovim
+  - npm
+  - nodejs-default
+
+# Nouveaux paquets (refonte shell/nvim/git) : installés un par un, un nom erroné n'arrête pas le reste.
+# Noms openSUSE à confirmer avec `zypper se -x` : voir le récapitulatif en fin d'installation.
+dev_packages_new:
+  - terminfo
+  - starship
+  - zoxide
+  - eza
+  - bat
+  - git-delta
+  - lazygit
+  - tealdeer
+  - tree-sitter
+  - wl-clipboard
+  - ripgrep
+  - fzf
+
+dev_packages_gui:
+  - code
+
+dev_packages_container:
+  docker: [docker, docker-compose]
+  podman: [podman, podman-docker, podman-compose]
+
+# Plugins zsh (sans framework) : dest relatif à ~/.local/share/zsh/plugins
+dev_zsh_plugins:
+  - { repo: "https://github.com/zsh-users/zsh-autosuggestions", dest: "zsh-autosuggestions" }
+  - { repo: "https://github.com/zsh-users/zsh-syntax-highlighting.git", dest: "zsh-syntax-highlighting" }
+
+# Sauvegarde .bak des fichiers écrasés (désactivée pour tw-test ; activer avec -e dev_backup=true)
+dev_backup: false
+
+dev_tools_dir: "{{ target_home }}/Tools"
+dev_coursier_url: "https://github.com/coursier/launchers/raw/master/cs-x86_64-pc-linux.gz"

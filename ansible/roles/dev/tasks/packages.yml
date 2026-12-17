@@ -1,0 +1,30 @@
+# Tâches administrateur (tag admin) : seules à demander les droits root.
+- name: Install dev packages
+  community.general.zypper:
+    name: >-
+      {{ dev_packages
+         + dev_packages_container[container_engine]
+         + ((dev_packages_gui) if not (is_wsl | bool) else [])
+         + dev_packages_extra }}
+    state: present
+  become: true
+  tags: [admin]
+
+- name: Install new packages one by one
+  community.general.zypper:
+    name: "{{ item }}"
+    state: present
+  become: true
+  loop: "{{ dev_packages_new }}"
+  register: dev_new_pkgs
+  failed_when: false
+  tags: [admin]
+
+- name: Report packages that could not be installed
+  ansible.builtin.debug:
+    msg: "Paquet non installé : {{ item.item }} ({{ item.msg | default('erreur') | truncate(120) }})"
+  loop: "{{ dev_new_pkgs.results | default([]) }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when: item.failed | default(false) or (item.rc | default(0)) != 0
+  tags: [admin]

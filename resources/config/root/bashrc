@@ -1,0 +1,42 @@
+# ~/.bashrc : déployé depuis le dépôt (resources/config/root/bashrc)
+# Ordre : environnement, arrêt si non interactif, options, outils, interactif.
+
+[ -f "$HOME/.config/shell/env.sh" ] && . "$HOME/.config/shell/env.sh"
+
+# Non interactif : on s'arrête ici
+case $- in *i*) ;; *) return ;; esac
+
+# Historique partagé entre sessions, sans doublons
+HISTCONTROL=ignoreboth:erasedups
+HISTSIZE=50000
+HISTFILESIZE=100000
+shopt -s histappend checkwinsize cdspell autocd 2>/dev/null
+PROMPT_COMMAND="history -a; ${PROMPT_COMMAND:-}"
+
+# Mode vi (lu depuis ~/.inputrc)
+set -o vi
+
+# Complétion
+[ -f /usr/share/bash-completion/bash_completion ] && . /usr/share/bash-completion/bash_completion
+[ -f /usr/share/bash-completion/completions/git ] && . /usr/share/bash-completion/completions/git
+
+# fzf : Ctrl-R, Ctrl-T, Alt-C
+command -v fzf >/dev/null && eval "$(fzf --bash 2>/dev/null)"
+
+# Alt-A : ouvre la recherche d'aide et insère la commande sans l'exécuter
+bind -x '"\ea": __aide_insert' 2>/dev/null
+__aide_insert() {
+  local cmd
+  cmd="$(aide --pick 2>/dev/null)" || return 0
+  READLINE_LINE="${READLINE_LINE:0:READLINE_POINT}${cmd}${READLINE_LINE:READLINE_POINT}"
+  READLINE_POINT=$(( READLINE_POINT + ${#cmd} ))
+}
+
+# Réglages interactifs communs (alias, outils optionnels)
+[ -f "$HOME/.config/shell/interactive.sh" ] && SHELL_NAME=bash . "$HOME/.config/shell/interactive.sh"
+
+# Starship : invite
+command -v starship >/dev/null && eval "$(starship init bash)"
+
+# Fonctions perso (si présentes)
+[ -f "$HOME/Work/Perso/Sandbox/.bash_fun.sh" ] && . "$HOME/Work/Perso/Sandbox/.bash_fun.sh"

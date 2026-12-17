@@ -1,0 +1,54 @@
+# ~/.zshrc : déployé depuis le dépôt (resources/config/root/zshrc)
+# Ordre : environnement, options, complétion, outils, plugins, interactif.
+
+[ -f "$HOME/.config/shell/env.sh" ] && . "$HOME/.config/shell/env.sh"
+
+HISTFILE="$HOME/.zsh_history"
+HISTSIZE=50000
+SAVEHIST=50000
+setopt APPEND_HISTORY SHARE_HISTORY HIST_IGNORE_ALL_DUPS HIST_REDUCE_BLANKS HIST_IGNORE_SPACE
+setopt AUTO_CD INTERACTIVE_COMMENTS NO_BEEP
+
+# Mode vi, comme bash
+bindkey -v
+export KEYTIMEOUT=10
+bindkey -M viins '^A' beginning-of-line '^E' end-of-line '^W' backward-kill-word '^R' history-incremental-search-backward
+
+# Complétion, avec cache (compinit n'est relancé qu'une fois par jour)
+autoload -Uz compinit
+if [[ -n "$HOME/.zcompdump"(#qN.mh+24) ]]; then compinit; else compinit -C; fi
+zstyle ':completion:*' menu select
+zstyle ':completion:*' matcher-list 'm:{a-z}={A-Za-z}'
+
+# fzf : Ctrl-R, Ctrl-T, Alt-C
+command -v fzf >/dev/null && source <(fzf --zsh 2>/dev/null)
+
+# Alt-A : ouvre la recherche d'aide et insère la commande sans l'exécuter
+__aide_insert() {
+  local cmd
+  cmd="$(aide --pick 2>/dev/null)" || return 0
+  LBUFFER+="$cmd"
+  zle reset-prompt
+}
+zle -N __aide_insert
+bindkey '\ea' __aide_insert
+
+# Réglages interactifs communs (alias, outils optionnels)
+[ -f "$HOME/.config/shell/interactive.sh" ] && SHELL_NAME=zsh . "$HOME/.config/shell/interactive.sh"
+
+# Plugins (clonés par Ansible) : syntax-highlighting doit être chargé en dernier
+ZPLUG_DIR="$HOME/.local/share/zsh/plugins"
+[ -f "$ZPLUG_DIR/zsh-autosuggestions/zsh-autosuggestions.zsh" ] && source "$ZPLUG_DIR/zsh-autosuggestions/zsh-autosuggestions.zsh"
+[ -f "$ZPLUG_DIR/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh" ] && source "$ZPLUG_DIR/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"
+
+# Starship : invite
+command -v starship >/dev/null && eval "$(starship init zsh)"
+
+# Relais vers les fonctions aisbx (écrites en bash)
+if [ -f "$HOME/Work/Perso/Sandbox/bash_fun.sh" ]; then
+  for __f in $(bash -c 'source "$HOME/Work/Perso/Sandbox/bash_fun.sh" 2>/dev/null; compgen -A function | grep "^aisbx-"'); do
+    eval "$__f() { bash -c 'source \"\$HOME/Work/Perso/Sandbox/bash_fun.sh\"; $__f \"\$@\"' _ \"\$@\"; }"
+  done
+  unset __f
+fi
+

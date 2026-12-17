@@ -1,0 +1,20 @@
+- name: Copy tmux config
+  ansible.builtin.copy:
+    src: "{{ resources_dir }}/config/tmux/"
+    dest: "{{ target_home }}/.config/tmux"
+    mode: '0644'
+    directory_mode: '0755'
+
+- name: Install TPM
+  ansible.builtin.git:
+    repo: https://github.com/tmux-plugins/tpm
+    dest: "{{ target_home }}/.config/tmux/plugins/tpm"
+    depth: 1
+    update: false
+
+- name: Install tmux plugins declared in tmux.conf
+  ansible.builtin.command: "{{ target_home }}/.config/tmux/plugins/tpm/bin/install_plugins"
+  args:
+    creates: "{{ target_home }}/.config/tmux/plugins/tmux-resurrect"
+  environment:
+    TMUX_PLUGIN_MANAGER_PATH: "{{ target_home }}/.config/tmux/plugins/"

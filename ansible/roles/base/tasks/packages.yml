@@ -1,0 +1,12 @@
+- name: Install base packages
+  community.general.zypper:
+    name: "{{ base_packages_core + base_packages_extra + host_packages_extra }}"
+    state: present
+  become: true
+
+- name: Install hardware packages
+  community.general.zypper:
+    name: "{{ base_packages_hardware }}"
+    state: present
+  become: true
+  when: enable_hardware | bool

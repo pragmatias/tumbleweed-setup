@@ -1,0 +1,6 @@
+- name: Install gaming packages
+  community.general.zypper:
+    name: "{{ gaming_packages + gaming_gpu_packages[gpu_vendor] + gaming_packages_extra }}"
+    state: present
+  become: true
+  tags: [packages]

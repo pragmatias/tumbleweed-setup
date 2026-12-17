@@ -1,0 +1,30 @@
+- name: Create zsh plugins directory
+  ansible.builtin.file:
+    path: "{{ target_home }}/.local/share/zsh/plugins"
+    state: directory
+    mode: '0755'
+
+- name: Install zsh plugins
+  ansible.builtin.git:
+    repo: "{{ item.repo }}"
+    dest: "{{ target_home }}/.local/share/zsh/plugins/{{ item.dest }}"
+    depth: 1
+    update: false
+  loop: "{{ dev_zsh_plugins }}"
+  loop_control:
+    label: "{{ item.dest }}"
+
+- name: Copy zshrc
+  ansible.builtin.copy:
+    src: "{{ resources_dir }}/config/root/zshrc"
+    dest: "{{ target_home }}/.zshrc"
+    mode: '0644'
+    backup: "{{ dev_backup | bool }}"
+
+# Seul le changement de shell de login demande les droits administrateur.
+- name: Set zsh as login shell
+  ansible.builtin.user:
+    name: "{{ target_user }}"
+    shell: /usr/bin/zsh
+  become: true
+  tags: [admin]

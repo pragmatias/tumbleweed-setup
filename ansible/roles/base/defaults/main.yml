@@ -1,0 +1,64 @@
+# Paquets communs à toutes les machines (y compris WSL)
+base_packages_core:
+  - ansible
+  - btop
+  - curl
+  - fzf
+  - gcc
+  - git
+  - htop
+  - iperf
+  - kitty
+  - man-pages
+  - neofetch
+  - python3
+  - python3-pip
+  - python3-virtualenv
+  - ripgrep
+  - rpm
+  - rsync
+  - tmux
+  - unzip
+  - wget
+  - zsh
+  - fish
+
+# Paquets matériel (machines physiques uniquement, enable_hardware)
+base_packages_hardware:
+  - android-tools
+  - btrfsprogs
+  - chrony
+  - dosfstools
+  - e2fsprogs
+  - firewalld
+  - glibc
+  - mokutil
+  - NetworkManager
+  - ntfs-3g
+  - ntfsprogs
+  - openresolv
+  - openvpn
+  - os-prober
+
+base_services_hardware:
+  - chronyd
+  - firewalld
+  - NetworkManager
+
+# Clés GPG à importer (repos GUI / dev)
+base_rpm_keys_desktop:
+  - https://dl.google.com/linux/linux_signing_key.pub
+base_rpm_keys_dev:
+  - https://packages.microsoft.com/keys/microsoft.asc
+
+# Dépôts : 'when' = variable de profil requise ('' = toujours)
+base_repos:
+  - { name: packman, url: "http://ftp.gwdg.de/pub/linux/misc/packman/suse/openSUSE_Tumbleweed/", priority: 90, when: desktop }
+  - { name: obs, url: "http://download.opensuse.org/repositories/X11:/Utilities/openSUSE_Tumbleweed/", priority: 105, when: desktop }
+  - { name: vscode, url: "https://packages.microsoft.com/yumrepos/vscode", priority: 80, when: dev_gui }
+  - { name: dvdcss, url: "http://opensuse-guide.org/repo/openSUSE_Tumbleweed/", priority: 80, when: desktop }
+  - { name: google-chrome, url: "https://dl.google.com/linux/chrome/rpm/stable/x86_64", priority: 80, when: desktop }
+
+# Polices (desktop uniquement)
+base_fonts_names: [FiraCode, FiraMono, Hack, Mononoki, Noto, RobotoMono, Ubuntu, UbuntuMono]
+base_fonts_dir: "{{ target_home }}/.local/share/fonts"

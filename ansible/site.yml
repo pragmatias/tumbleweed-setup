@@ -1,0 +1,31 @@
+---
+# Usage : ansible-playbook site.yml -l <thinkpad|desktop-pc|wsl-dev|tw-test> --ask-become-pass
+- name: Poste de travail openSUSE
+  hosts: all
+  pre_tasks:
+    # Garde-fou : tw-test ne se déploie que depuis tw-test, et inversement
+    - name: Vérifier que la cible correspond à la distribution WSL courante
+      ansible.builtin.assert:
+        that:
+          - (inventory_hostname == 'tw-test') == ((lookup('ansible.builtin.env', 'WSL_DISTRO_NAME') | default('', true)) == 'tw-test')
+        fail_msg: >-
+          Cible {{ inventory_hostname }} refusée depuis la distribution
+          '{{ lookup('ansible.builtin.env', 'WSL_DISTRO_NAME') | default('hors WSL', true) }}' :
+          tw-test se déploie uniquement depuis tw-test.
+        quiet: true
+      tags: [always]
+  roles:
+    - role: base
+      tags: [base]
+    - role: dev
+      when: enable_dev | bool
+      tags: [dev]
+    - role: desktop
+      when: enable_desktop | bool
+      tags: [desktop]
+    - role: kde
+      when: enable_kde | bool
+      tags: [kde]
+    - role: gaming
+      when: enable_gaming | bool
+      tags: [gaming]

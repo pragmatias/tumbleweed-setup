@@ -1,0 +1,8 @@
+- name: "Enable systemd in /etc/wsl.conf (then run wsl --shutdown)"
+  community.general.ini_file:
+    path: /etc/wsl.conf
+    section: boot
+    option: systemd
+    value: "true"
+    mode: '0644'
+  become: true

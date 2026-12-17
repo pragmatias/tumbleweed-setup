@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# aide : retrouve une commande ou une astuce dans les fiches de ~/.config/aide.
+# Usage : aide | aide <fiche> [mots] | aide <commande> | aide --pick | aide -t | aide -a | aide -l
+set -u
+DIR="${AIDE_DIR:-$HOME/.config/aide}"
+
+usage() {
+  cat <<'U'
+aide                  chercher dans toutes les fiches (tape tes mots)
+aide <fiche> [mots]   chercher dans une fiche (aide -l pour la liste)
+aide <commande>       exemples tldr si aucune fiche ne porte ce nom
+aide -t               un conseil au hasard
+aide -a               ajouter une astuce perso (ouvre perso.md)
+aide -l               liste des fiches
+aide --pick           (pour Alt-A) choisit et écrit la commande, sans l'exécuter
+U
+}
+
+# Une ligne d'entrée : « commande | description | mots-clés ». Les lignes # et vides sont ignorées.
+entries() {
+  local f
+  for f in "$@"; do
+    [ -f "$f" ] || continue
+    awk -F' [|] ' -v fiche="$(basename "$f" .md)" \
+      '/^#/ || /^[[:space:]]*$/ {next} NF>=2 {printf "%s\t%s\t%s\t%s\n", fiche, $1, $2, $3}' "$f"
+  done
+}
+
+# Choix : fzf si présent, sinon affichage simple. Écrit la ligne choisie sur la sortie.
+choose() {
+  local query="${1:-}"; shift
+  local lines
+  lines="$(entries "$@")"
+  [ -n "$lines" ] || { echo "aide : aucune fiche dans $DIR" >&2; return 1; }
+  if command -v fzf >/dev/null 2>&1 && [ -t 2 ]; then
+    printf '%s\n' "$lines" | fzf --delimiter=$'\t' --query="$query" --prompt='aide> ' \
+      --height=60% --layout=reverse --border --tabstop=2 \
+      --preview='printf "%s\n\n%s\n\n%s\n" {2} {3} {4}' --preview-window=down,5,wrap
+  else
+    printf '%s\n' "$lines" | { [ -n "$query" ] && grep -i -- "$query" || cat; } | column -t -s $'\t'
+  fi
+}
+
+fiches() { ls "$DIR"/*.md 2>/dev/null; }
+
+case "${1:-}" in
+  -h|--help) usage ;;
+  -l) fiches | sed 's#.*/##; s#\.md$##' ;;
+  -a) exec "${EDITOR:-nvim}" "$DIR/perso.md" ;;
+  -t) entries $(fiches) | shuf -n1 | awk -F'\t' '{printf "[%s] %s : %s\n", $1, $2, $3}' ;;
+  --pick)
+    sel="$(choose '' $(fiches))" || exit 1
+    [ -n "$sel" ] || exit 1
+    printf '%s' "$sel" | cut -f2 ;;
+  "")
+    sel="$(choose '' $(fiches))" || exit 0
+    [ -n "$sel" ] && printf '%s\n' "$sel" | awk -F'\t' '{printf "%s\n  %s\n", $2, $3}' ;;
+  *)
+    if [ -f "$DIR/$1.md" ]; then
+      f="$1"; shift
+      sel="$(choose "$*" "$DIR/$f.md")" || exit 0
+      [ -n "$sel" ] && printf '%s\n' "$sel" | awk -F'\t' '{printf "%s\n  %s\n", $2, $3}'
+    elif command -v tldr >/dev/null 2>&1; then
+      tldr -L fr "$1" 2>/dev/null || tldr "$1"
+    else
+      echo "aide : pas de fiche « $1 » et tldr n'est pas installé. Essaie : $1 --help | man $1" >&2
+      exit 1
+    fi ;;
+esac

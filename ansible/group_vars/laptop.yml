@@ -1,0 +1,5 @@
+enable_hardware: true
+enable_dev: true
+enable_desktop: true
+enable_kde: true
+enable_gaming: false

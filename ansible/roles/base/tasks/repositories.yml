@@ -1,0 +1,31 @@
+- name: Import RPM keys (desktop)
+  ansible.builtin.rpm_key:
+    key: "{{ item }}"
+    state: present
+  become: true
+  loop: "{{ base_rpm_keys_desktop }}"
+  when: enable_desktop | bool
+
+- name: Import RPM keys (dev GUI)
+  ansible.builtin.rpm_key:
+    key: "{{ item }}"
+    state: present
+  become: true
+  loop: "{{ base_rpm_keys_dev }}"
+  when: enable_dev | bool and not (is_wsl | bool)
+
+- name: Add repositories
+  community.general.zypper_repository:
+    name: "{{ item.name }}"
+    repo: "{{ item.url }}"
+    priority: "{{ item.priority }}"
+    state: present
+    auto_import_keys: true
+  become: true
+  loop: "{{ base_repos + host_repos_extra }}"
+  loop_control:
+    label: "{{ item.name }}"
+  when: >-
+    (item.when | default('') == '') or
+    (item.when == 'desktop' and enable_desktop | bool) or
+    (item.when == 'dev_gui' and enable_dev | bool and not (is_wsl | bool))

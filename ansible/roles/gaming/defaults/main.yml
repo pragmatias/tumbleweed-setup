@@ -1,0 +1,13 @@
+gaming_packages:
+  - gamemode
+  - lutris
+  - mangohud
+  - steam
+  - vulkan-tools
+  - wine
+
+gaming_gpu_packages:
+  nvidia: []   # driver NVIDIA via dépôt dédié, à compléter selon le GPU
+  amd: [libvulkan_radeon]
+  intel: [libvulkan_intel]
+  "": []

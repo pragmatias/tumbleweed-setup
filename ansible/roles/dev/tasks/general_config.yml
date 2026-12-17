@@ -1,0 +1,90 @@
+# Écrit dans ~ avec l'utilisateur courant : aucun droit administrateur.
+- name: Create config directories
+  ansible.builtin.file:
+    path: "{{ target_home }}/{{ item }}"
+    state: directory
+    mode: '0755'
+  loop:
+    - .config
+    - .config/shell
+    - .config/git
+    - .config/lazygit
+    - .config/aide
+    - .local/bin
+
+- name: Copy dotfiles (home)
+  ansible.builtin.copy:
+    src: "{{ resources_dir }}/config/root/{{ item.src }}"
+    dest: "{{ target_home }}/{{ item.dest }}"
+    mode: '0644'
+    backup: "{{ dev_backup | bool }}"
+  loop:
+    - { src: bashrc, dest: .bashrc }
+    - { src: inputrc, dest: .inputrc }
+  loop_control:
+    label: "{{ item.dest }}"
+
+- name: Copy shell, git and prompt config
+  ansible.builtin.copy:
+    src: "{{ resources_dir }}/config/{{ item.src }}"
+    dest: "{{ target_home }}/{{ item.dest }}"
+    mode: '0644'
+    backup: "{{ dev_backup | bool }}"
+  loop:
+    - { src: shell/env.sh, dest: .config/shell/env.sh }
+    - { src: shell/interactive.sh, dest: .config/shell/interactive.sh }
+    - { src: starship.toml, dest: .config/starship.toml }
+    - { src: git/config, dest: .config/git/config }
+    - { src: lazygit/config.yml, dest: .config/lazygit/config.yml }
+  loop_control:
+    label: "{{ item.dest }}"
+
+- name: Copy config directories (nvim, kitty)
+  ansible.builtin.copy:
+    src: "{{ resources_dir }}/config/{{ item }}/"
+    dest: "{{ target_home }}/.config/{{ item }}"
+    mode: '0644'
+    directory_mode: '0755'
+  loop:
+    - nvim
+    - kitty
+
+- name: Remove obsolete files
+  ansible.builtin.file:
+    path: "{{ target_home }}/{{ item }}"
+    state: absent
+  loop:
+    - .alias
+    - .p10k.zsh
+    - .config/nvim/lua/user
+    - .config/nvim/lazy-lock.json
+    - .config/kitty/nord.conf
+
+- name: Install aide script
+  ansible.builtin.copy:
+    src: "{{ resources_dir }}/config/aide/aide"
+    dest: "{{ target_home }}/.local/bin/aide"
+    mode: '0755'
+
+- name: Copy aide fiches (perso.md is never overwritten)
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "{{ target_home }}/.config/aide/{{ item | basename }}"
+    mode: '0644'
+  with_fileglob:
+    - "{{ resources_dir }}/config/aide/*.md"
+  when: item | basename != 'perso.md'
+
+- name: Create personal fiche if missing
+  ansible.builtin.copy:
+    src: "{{ resources_dir }}/config/aide/perso.md.dist"
+    dest: "{{ target_home }}/.config/aide/perso.md"
+    mode: '0644'
+    force: false
+
+- name: Copy test examples (tw-test only)
+  ansible.builtin.copy:
+    src: "{{ resources_dir }}/essai/"
+    dest: "{{ target_home }}/essai/"
+    mode: preserve
+  when: inventory_hostname == 'tw-test'

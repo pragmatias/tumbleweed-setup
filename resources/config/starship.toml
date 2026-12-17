@@ -1,0 +1,69 @@
+# Starship : invite commune à bash et zsh (Catppuccin Mocha)
+# Ligne 1 : utilisateur@machine, dossier, git, durée.  Ligne 2 : shell actif (zsh / bash) puis ❯
+# Les sections ne s'affichent que si elles ont quelque chose à dire.
+add_newline = true
+format = """$username$hostname$directory$git_branch$git_status$git_state$cmd_duration
+$shell$character"""
+
+# utilisateur@machine
+[username]
+show_always = true
+format = "[$user]($style)"
+style_user = "bold #F9E2AF"
+style_root = "bold #F38BA8"
+
+[hostname]
+ssh_only = false
+format = "[@](#6C7086)[$hostname](bold #F9E2AF) "
+
+[directory]
+style = "bold #89B4FA"
+format = "[$path]($style)[$read_only]($style) "
+truncation_length = 5
+truncation_symbol = "…/"
+
+[git_branch]
+symbol = " "
+style = "bold #CBA6F7"
+format = "[$symbol$branch]($style) "
+
+[git_status]
+style = "bold #F38BA8"
+format = '([$all_status$ahead_behind]($style) )'
+ahead = "⇡${count}"
+behind = "⇣${count}"
+diverged = "⇕"
+modified = "~${count} "
+staged = "+${count} "
+untracked = "?${count} "
+
+[git_state]
+style = "bold #F5C2E7"
+
+[cmd_duration]
+min_time = 2000
+format = "[ $duration]($style)"
+style = "#A6ADC8"
+
+# Indicateur du shell : couleur et nom différents pour ne jamais les confondre
+[shell]
+disabled = false
+zsh_indicator = "+ zsh"
+bash_indicator = "bash"
+unknown_indicator = "sh"
+format = "[$indicator ]($style)"
+style = "bold #FAB387"
+
+[character]
+success_symbol = "[❯](bold #A6E3A1)"
+error_symbol = "[❯](bold #F38BA8)"
+vimcmd_symbol = "[❮](bold #A6E3A1)"
+
+[git_metrics]
+disabled = true
+
+[scaleway]
+disabled = true
+
+[aws]
+disabled = true

@@ -1,0 +1,39 @@
+# Paquets (motifs glob) jamais capturés par save_config.sh --apply.
+# Ajouter ici le « bruit » de l'installation de base openSUSE.
+kernel-*
+grub2*
+shim
+dracut*
+openSUSE-release*
+patterns-base-*
+patterns-desktop-*
+patterns-fonts-*
+patterns-openSUSE-*
+patterns-wsl-*
+wsl-*
+*-firmware
+kernel-firmware-*
+ucode-*
+# Socle système (marqué « installé par l'utilisateur » dans les images WSL/minimales)
+aaa_base*
+filesystem
+glibc
+glibc-*
+system-user-*
+timezone
+pam-config
+sudo
+zypper
+openSUSE-build-key
+ca-certificates
+ca-certificates-*
+cnf
+iputils
+e2fsprogs
+openssh
+less
+man
+yast2-*
+libyui-*
+# Bibliothèques : tirées par des dépendances, jamais un choix explicite
+lib*[0-9]

@@ -1,0 +1,2 @@
+# Cette machine utilise Docker (paquet docker installé) : podman-docker entrerait en conflit.
+container_engine: docker

@@ -1,0 +1,29 @@
+- name: Manage Repositories
+  ansible.builtin.import_tasks: repositories.yml
+  tags: [repos]
+
+- name: Manage Packages
+  ansible.builtin.import_tasks: packages.yml
+  tags: [packages]
+
+- name: Manage Hardware (machines physiques)
+  ansible.builtin.import_tasks: hardware.yml
+  when: enable_hardware | bool
+  tags: [hardware]
+
+- name: Manage WSL
+  ansible.builtin.import_tasks: wsl.yml
+  when: is_wsl | bool
+  tags: [wsl]
+
+- name: Manage Fonts
+  ansible.builtin.import_tasks: fonts.yml
+  when: enable_desktop | bool
+  tags: [fonts]
+
+- name: Full system upgrade (uniquement avec --tags upgrade)
+  community.general.zypper:
+    name: '*'
+    state: latest
+  become: true
+  tags: [never, upgrade]
