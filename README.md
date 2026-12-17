@@ -70,7 +70,7 @@ ansible-playbook site.yml -l desktop-pc --ask-become-pass
 ### `save_config.sh` : remonter l'état d'une machine dans le projet
 
 ```bash
-./save_config.sh [thinkpad|desktop-pc|wsl-dev|tw-test] [--apply] [--no-files] [--no-packages] [--no-kde]
+./save_config.sh [thinkpad|desktop-pc|wsl-dev|tw-test] [--apply] [-i] [--no-files] [--no-packages] [--no-kde]
 ```
 
 L'hôte est détecté automatiquement sur WSL ; sinon, passez-le en argument.
@@ -83,6 +83,7 @@ L'hôte est détecté automatiquement sur WSL ; sinon, passez-le en argument.
   - Les paquets attendus mais non installés sont listés avec la variable qui les déclare. Le rapport distingue ceux que le playbook pourra installer de ceux qui sont **introuvables dans les dépôts actifs** (renommés ou supprimés : le playbook échouera). Les flatpaks absents sont vérifiés de la même façon sur les remotes.
   - Les paquets déclarés dans un rôle inactif sur l'hôte sont signalés à part et jamais capturés.
   - `--apply` écrit les éléments en trop dans `ansible/host_vars/<hôte>/packages.yml` (`host_packages_extra`, `host_flatpak_extra`, `host_repos_extra`), et le playbook les installe ensuite. Pour qu'un paquet serve à toutes les machines, déplacez-le dans les `defaults` d'un rôle.
+  - `-i` / `--interactive` : passage interactif qui met à jour les profils. Pour chaque paquet non déclaré, choix entre `b`ase, `h`ardware, `d`esktop, de`v`, `k`de, `g`aming (ajout trié dans la liste des `defaults` du rôle), `o` cet hôte (`host_vars/<hôte>/packages.yml`), `i`gnorer (`packages_ignore.txt`) ou `s`kip ; `q` quitte. Une suggestion est proposée par défaut. Les paquets déclarés mais désinstallés (en priorité les introuvables) peuvent être retirés de leur profil (`r`). Les flatpaks vont dans `desktop` ou l'hôte. `--apply` est implicite.
 - **KDE** : les valeurs des clés suivies (défauts dans `ansible/roles/kde/defaults/main/config.yml`) sont relues via `kreadconfig6` et écrites par machine dans `ansible/host_vars/<hôte>/kde.yml` (créé au premier écart, il surcharge les défauts). Les clés absentes de la machine sont signalées et laissées telles quelles.
 
 Prérequis : `python3-PyYAML` (déjà installé avec ansible) et `rsync`.

@@ -8,7 +8,7 @@
   host_vars/<hôte>/kde.yml) : relues via kreadconfig et mises à jour en place.
 
 Appelé par save_config.sh ; utilisable seul :
-  python3 scripts/save_state.py <hôte> [--apply] [--no-packages] [--no-kde]
+  python3 scripts/save_state.py <hôte> [--apply] [-i] [--no-packages] [--no-kde]
 """
 import argparse
 import fnmatch
@@ -63,6 +63,27 @@ def load(path):
     return yaml.safe_load(path.read_text()) or {}
 
 
+def role_defaults(role):
+    """Defaults d'un rôle : main.yml, ou main/*.yml (hors config.yml, valeurs KDE)."""
+    base = ANS / "roles" / role / "defaults"
+    files = [base / "main.yml"] if (base / "main.yml").exists() else \
+        sorted(f for f in (base / "main").glob("*.yml") if f.name != "config.yml")
+    out = {}
+    for f in files:
+        out.update(load(f))
+    return out
+
+
+def defaults_file_of(var):
+    """Fichier de defaults d'un rôle qui définit la variable (None si absent)."""
+    for role in ROLE_FLAG:
+        base = ANS / "roles" / role / "defaults"
+        for f in [base / "main.yml", *sorted((base / "main").glob("*.yml"))]:
+            if f.exists() and re.search(rf"^{re.escape(var)}\s*:", f.read_text(), re.M):
+                return f
+    return None
+
+
 def run(cmd):
     return subprocess.run(cmd, capture_output=True, text=True)
 
@@ -89,7 +110,7 @@ def host_context(host):
     hv_dir = ANS / "host_vars" / host
     if hv_dir.is_dir():
         for f in sorted(hv_dir.glob("*.yml")):
-            if f.name != "packages.yml":  # fichier généré : on le régénère
+            if f.name not in ("packages.yml", "kde.yml"):  # généré / valeurs KDE
                 v.update(load(f))
     v["is_wsl"] = group == "wsl"
     return v
@@ -155,7 +176,7 @@ def declared(v):
             target.setdefault(n, key)
 
     for role in ROLE_FLAG:
-        defaults = load(ANS / "roles" / role / "defaults" / "main.yml")
+        defaults = role_defaults(role)
         for key, value in defaults.items():
             if key == "base_repos":
                 repo_urls.update(norm_url(r["url"]) for r in value)
@@ -259,9 +280,160 @@ def ignore_patterns():
             if l.strip() and not l.lstrip().startswith("#")]
 
 
+# --------------------------------------------------------------------------- mode interactif
+
+# lettre -> (libellé, rôle, variable)
+RPM_TARGETS = {
+    "b": ("base", "base", "base_packages_core"),
+    "h": ("hardware", "base", "base_packages_hardware"),
+    "d": ("desktop", "desktop", "desktop_packages"),
+    "v": ("dev", "dev", "dev_packages"),
+    "k": ("kde", "kde", "kde_packages"),
+    "g": ("gaming", "gaming", "gaming_packages"),
+}
+FP_TARGETS = {"d": ("desktop", "desktop", "desktop_flatpak_packages")}
+SUGGEST = [
+    (("vlc*", "libreoffice*", "*chrom*", "*thunderbird*", "*bridge"), "d"),
+    (("patterns-kde*", "plasma*", "kde*"), "k"),
+    (("steam*", "lutris*", "wine*", "gamemode*"), "g"),
+    (("nvme-*", "kexec-*", "smartmontools", "snapper", "btrfs*", "numactl"), "h"),
+]
+
+
+def suggest(name):
+    for pats, letter in SUGGEST:
+        if any(fnmatch.fnmatch(name, p) for p in pats):
+            return letter
+    return "s"
+
+
+def ask(prompt, valid, default):
+    while True:
+        a = input(f"{prompt} [{default}] > ").strip() or default
+        if a in valid:
+            return a
+        print(f"  choix invalide ({'/'.join(sorted(valid))})")
+
+
+def _list_block(lines, var):
+    """(index de début, index de fin exclu) des éléments `- x` de la liste var."""
+    start = next((i for i, l in enumerate(lines) if re.match(rf"^{re.escape(var)}\s*:", l)), None)
+    if start is None:
+        return None
+    end = start + 1
+    while end < len(lines) and re.match(r"^\s*(-\s|#)|^\s*$", lines[end]):
+        end += 1
+    while end > start + 1 and not re.match(r"^\s*-\s", lines[end - 1]):
+        end -= 1
+    return start, end
+
+
+def _item(line):
+    m = re.match(r"^\s*-\s+[\"']?([^\"'#\s]+)", line)
+    return m.group(1) if m else None
+
+
+def add_to_list(path, var, name):
+    lines = path.read_text().splitlines(keepends=True)
+    blk = _list_block(lines, var)
+    if not blk:
+        return False
+    start, end = blk
+    items = [_item(l) for l in lines[start + 1:end]]
+    if name in items:
+        return True
+    pos = end
+    if items == sorted(items, key=str.lower):
+        pos = next((start + 1 + i for i, x in enumerate(items) if x.lower() > name.lower()), end)
+    lines.insert(pos, f"  - {name}\n")
+    path.write_text("".join(lines))
+    return True
+
+
+def remove_from_list(path, var, name):
+    lines = path.read_text().splitlines(keepends=True)
+    blk = _list_block(lines, var)
+    if not blk:
+        return False
+    for i in range(*blk):
+        if _item(lines[i]) == name:
+            del lines[i]
+            path.write_text("".join(lines))
+            return True
+    return False
+
+
+def add_ignore(name):
+    with IGNORE_FILE.open("a") as f:
+        f.write(f"{name}\n")
+
+
+def interactive_session(extra_rpm, extra_fp, absent_rpm, unknown, expected_rpm):
+    """Traite les écarts ; retourne (extra_rpm, extra_fp) restants pour host_vars."""
+    if not sys.stdin.isatty():
+        sys.exit("--interactive demande un terminal")
+    menu = " ".join(f"[{k}]{v[0]}" for k, v in RPM_TARGETS.items())
+    print(f"\n==> Mode interactif : {menu} [o]cet hôte [i]gnorer [s]kip [q]uitter")
+    keep_rpm, keep_fp, done = [], [], False
+    for name in extra_rpm:
+        if done:
+            keep_rpm.append(name)
+            continue
+        a = ask(f"+ {name}", set(RPM_TARGETS) | set("oisq"), suggest(name))
+        if a == "q":
+            done = True; keep_rpm.append(name)
+        elif a == "i":
+            add_ignore(name); print("    -> packages_ignore.txt")
+        elif a in RPM_TARGETS:
+            label, role, var = RPM_TARGETS[a]
+            f = defaults_file_of(var)
+            if f and add_to_list(f, var, name):
+                print(f"    -> {var}")
+            else:
+                print(f"    ! liste {var} introuvable : laissé pour l'hôte")
+                keep_rpm.append(name)
+        else:  # o, s : reste dans host_vars/<hôte>/packages.yml
+            keep_rpm.append(name)
+    for name in extra_fp:
+        if done:
+            keep_fp.append(name); continue
+        a = ask(f"+ flatpak {name} : [d]esktop [o]hôte [s]kip [q]uitter", set("dosq"), "s")
+        if a == "q":
+            done = True; keep_fp.append(name)
+        elif a == "d":
+            f = defaults_file_of("desktop_flatpak_packages")
+            if f and add_to_list(f, "desktop_flatpak_packages", name):
+                print("    -> desktop_flatpak_packages")
+            else:
+                keep_fp.append(name)
+        else:
+            keep_fp.append(name)
+
+    if not done:
+        print("\n==> Paquets déclarés mais non installés : [r]etirer du profil [k]garder [s]kip [q]uitter")
+    for name in absent_rpm:
+        if done:
+            break
+        var = expected_rpm[name]
+        if var.startswith("host_vars/"):
+            continue  # régénéré depuis les paquets installés
+        base_var = var.split("[")[0]
+        f = defaults_file_of(base_var)
+        if "[" in var or not f:
+            print(f"  ~ {name} ({var}) : à retirer à la main")
+            continue
+        tag = "INTROUVABLE " if name in unknown else ""
+        a = ask(f"- {tag}{name} ({var})", set("rksq"), "r" if name in unknown else "s")
+        if a == "q":
+            done = True
+        elif a == "r":
+            print("    -> retiré" if remove_from_list(f, base_var, name) else "    ! ligne introuvable")
+    return keep_rpm, keep_fp
+
+
 # --------------------------------------------------------------------------- paquets
 
-def packages(host, v, apply):
+def packages(host, v, apply, interactive=False):
     if not shutil.which("rpm"):
         print("rpm introuvable : analyse des paquets ignorée")
         return
@@ -336,6 +508,9 @@ def packages(host, v, apply):
     for r in extra_repos:
         print(f"  + {r['name']}  {r['url']}  (prio {r['priority']})")
 
+    if interactive:
+        extra_rpm, extra_fp = interactive_session(extra_rpm, extra_fp, absent_rpm, set(unknown), expected_rpm)
+        apply = True
     if not apply:
         print("\n(rapport seul : relancer avec --apply pour écrire host_vars/"
               f"{host}/packages.yml ; ignorer des paquets via {IGNORE_FILE.relative_to(ROOT)})")
@@ -439,13 +614,15 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("host")
     ap.add_argument("--apply", action="store_true", help="écrire host_vars/<hôte>/packages.yml")
+    ap.add_argument("-i", "--interactive", action="store_true",
+                    help="classer les paquets dans les profils (defaults des rôles)")
     ap.add_argument("--no-packages", action="store_true")
     ap.add_argument("--no-kde", action="store_true")
     args = ap.parse_args()
 
     v = host_context(args.host)
     if not args.no_packages:
-        packages(args.host, v, args.apply)
+        packages(args.host, v, args.apply, args.interactive)
     if not args.no_kde:
         kde(v, args.host)
 

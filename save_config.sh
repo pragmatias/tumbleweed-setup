@@ -4,6 +4,8 @@
 # Usage : ./save_config.sh [thinkpad|desktop-pc|wsl-dev|tw-test] [options]
 #   --apply        écrit les paquets/flatpaks/dépôts non déclarés dans
 #                  ansible/host_vars/<hôte>/packages.yml (sinon : rapport seul)
+#   -i, --interactive  classe chaque paquet non déclaré dans un profil (defaults des
+#                  rôles), ignore-list ou hôte, et propose de retirer les paquets désinstallés
 #   --no-files     ne copie pas les fichiers de config (dotfiles, nvim, kitty, tmux, panel KDE)
 #   --no-packages  pas d'analyse des paquets
 #   --no-kde       ne relit pas les clés KDE suivies
@@ -16,15 +18,16 @@ REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CONF="$REPO/resources/config"
 HOSTS=(thinkpad desktop-pc wsl-dev tw-test)
 TARGET=""
-APPLY=0 DO_FILES=1 DO_PKG=1 DO_KDE=1
+INTERACTIVE=0 APPLY=0 DO_FILES=1 DO_PKG=1 DO_KDE=1
 
 for arg in "$@"; do
   case "$arg" in
     --apply) APPLY=1 ;;
+    -i|--interactive) INTERACTIVE=1 ;;
     --no-files) DO_FILES=0 ;;
     --no-packages) DO_PKG=0 ;;
     --no-kde) DO_KDE=0 ;;
-    -h|--help) sed -n '2,13p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
     thinkpad|desktop-pc|wsl-dev|tw-test) TARGET="$arg" ;;
     *) echo "Argument inconnu : $arg" >&2; exit 1 ;;
   esac
@@ -92,6 +95,7 @@ save_files() {
 if (( DO_PKG || DO_KDE )); then
   args=("$TARGET")
   (( APPLY )) && args+=(--apply)
+  (( INTERACTIVE )) && args+=(--interactive)
   (( DO_PKG )) || args+=(--no-packages)
   (( DO_KDE )) || args+=(--no-kde)
   python3 "$REPO/scripts/save_state.py" "${args[@]}"
