@@ -1,7 +1,7 @@
 - name: Change KDE config files
   community.general.kdeconfig:
     path: "{{ target_home }}/.config/{{ item.file }}"
-    values: "{{ item.values }}"
+    values: "{{ item['values'] }}"
     backup: false
   become: true
   become_user: "{{ target_user }}"
